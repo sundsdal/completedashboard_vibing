@@ -25,8 +25,8 @@ To run this project locally:
     ```
 
 3.  **Place required files:**
-    Ensure you have `lab.pdf` and `journal.pdf` files inside the `public/` directory. These are needed for certain features of the application.
-
+    Ensure you have `lab.pdf` and `journal.pdf` files inside the `public/` directory. These are needed for certain features of the application. The endpoint `http://localhost:5173/load-mock` uses this data to skip the preconsultation flow. 
+ 
 4.  **Start the development server:**
     ```bash
     npm run dev
