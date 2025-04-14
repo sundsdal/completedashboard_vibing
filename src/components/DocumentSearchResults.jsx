@@ -6,7 +6,7 @@ import { DocumentMagnifyingGlassIcon, DocumentTextIcon, ArrowTopRightOnSquareIco
 // Removed useEffect hook
 
 // Add onOpenPreview to props
-const DocumentSearchResults = ({ params, onOpenPreview }) => {
+const DocumentSearchResults = ({ params, onOpenPreview, size = "full" }) => { // Add size prop
   // Destructure query and findings directly from params
   const { query, findings } = params || {}; // Add default empty object for safety
 
@@ -29,39 +29,41 @@ const DocumentSearchResults = ({ params, onOpenPreview }) => {
   // Removed isLoading and error states/handling
 
   return (
-    <div className="bg-white p-4 rounded-lg shadow mb-4">
-      <h3 className="text-sm font-semibold text-gray-600 uppercase mb-3 flex items-center">
-        <DocumentMagnifyingGlassIcon className="h-5 w-5 mr-2 text-gray-500" />
-        Query for: "{query}" {/* Updated title */}
+    <div className={`bg-white ${size === 'compact' ? 'p-2' : 'p-4'} rounded-lg shadow mb-4`}>
+      <h3 className={`${size === 'compact' ? 'text-xs mb-1' : 'text-sm mb-3'} font-semibold text-gray-600 uppercase flex items-center`}>
+        {size !== 'compact' && <DocumentMagnifyingGlassIcon className="h-5 w-5 mr-2 text-gray-500" />}
+        Query: "{query}"
       </h3>
       {/* Removed isLoading check */}
       {/* Removed error check */}
       {findings.length === 0 && (
-        <div className="text-gray-500 text-sm">No relevant information found in documents based on the analysis.</div>
+        <div className={`text-gray-500 ${size === 'compact' ? 'text-xs' : 'text-sm'}`}>No relevant information found in documents.</div>
       )}
       {findings.length > 0 && (
-        <div className="space-y-4">
+        <div className={`${size === 'compact' ? 'space-y-1' : 'space-y-4'}`}>
           {findings.map((finding, index) => (
             <div
               key={index}
-              className="border border-gray-200 rounded-lg p-4 hover:shadow-md hover:border-gray-300 cursor-pointer transition-shadow duration-150 ease-in-out flex items-start space-x-3" // Card styling, flex layout
-              onClick={() => onOpenPreview(finding.source, finding.pageNumber)} // Make entire card clickable
+              className={`border border-gray-200 rounded-lg ${size === 'compact' ? 'p-2' : 'p-4'} ${size === 'compact' ? '' : 'hover:shadow-md hover:border-gray-300 cursor-pointer transition-shadow duration-150 ease-in-out'} flex items-start ${size === 'compact' ? 'space-x-1' : 'space-x-3'}`}
+              onClick={() => size !== 'compact' && onOpenPreview(finding.source, finding.pageNumber)} // Only allow click in full mode
             >
-              <DocumentTextIcon className="h-5 w-5 text-gray-400 flex-shrink-0 mt-0.5" /> {/* Icon */}
+              {size !== 'compact' && <DocumentTextIcon className="h-5 w-5 text-gray-400 flex-shrink-0 mt-0.5" />} {/* Icon */}
               {/* Use flex to position text left and metadata right */}
-              <div className="flex-grow flex justify-between items-start">
+              {/* Use flex-col in compact mode */}
+              <div className={`flex-grow ${size === 'compact' ? 'flex flex-col' : 'flex justify-between items-start'}`}>
                 {/* Main text area */}
-                <p className="text-base text-gray-700 mr-4">"{finding.summary}"</p> {/* Increased font size, added margin */}
+                <p className={`${size === 'compact' ? 'text-xs' : 'text-base'} text-gray-700 ${size === 'compact' ? 'mb-1' : 'mr-4'}`}>"{finding.summary}"</p>
 
                 {/* Metadata container - aligned to the right */}
-                <div className="text-xs text-gray-500 space-y-0.5 text-right flex-shrink-0"> {/* Align text right, prevent shrinking */}
-                  {/* Conditionally render Date and Clinic if available */}
-                  {finding.date && <div>Date: {finding.date}</div>}
-                  {finding.clinic && <div>Clinic: {finding.clinic}</div>}
-                  {/* Source info with icon */}
-                  <div className="flex items-center justify-end"> {/* Flex container for source + icon */}
-                    <span>Source: {finding.source}, Page {finding.pageNumber}</span>
-                    <ArrowTopRightOnSquareIcon className="h-3 w-3 ml-1 text-blue-600" /> {/* Reference icon */}
+                {/* Metadata container - stacked below in compact */}
+                <div className={`text-xs text-gray-500 ${size === 'compact' ? 'space-y-0' : 'space-y-0.5 text-right flex-shrink-0'}`}>
+                  {/* Conditionally render Date and Clinic */}
+                  {size !== 'compact' && finding.date && <div>Date: {finding.date}</div>}
+                  {size !== 'compact' && finding.clinic && <div>Clinic: {finding.clinic}</div>}
+                  {/* Source info */}
+                  <div className={`flex items-center ${size === 'compact' ? 'justify-start' : 'justify-end'}`}>
+                    <span>{finding.source}, p{finding.pageNumber}</span>
+                    {size !== 'compact' && <ArrowTopRightOnSquareIcon className="h-3 w-3 ml-1 text-blue-600" />}
                   </div>
                 </div>
               </div>

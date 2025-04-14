@@ -47,7 +47,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 
-const AnalysisChartView = ({ dataSeries1, dataSeries2, metric1Info, metric2Info }) => {
+const AnalysisChartView = ({ dataSeries1, dataSeries2, metric1Info, metric2Info, size = "full" }) => { // Add size prop, default to "full"
   const isSingleMetric = !metric2Info; // Check if only one metric is provided
 
   // Combine and process data for charting
@@ -136,12 +136,15 @@ const AnalysisChartView = ({ dataSeries1, dataSeries2, metric1Info, metric2Info 
 
 
   return (
-    <div className="h-[500px] w-full bg-white p-4 rounded-lg shadow">
+    <div className={`${size === 'compact' ? 'h-24' : 'h-[500px]'} w-full bg-white ${size === 'compact' ? 'p-1' : 'p-4'} rounded-lg shadow`}>
        <ResponsiveContainer width="100%" height="100%">
          {/* Use ComposedChart as the main container */}
          <ComposedChart
            data={combinedData}
-           margin={{ top: 5, right: 30, left: 20, bottom: 40 }} // Increased bottom margin for Brush
+           margin={size === 'compact'
+             ? { top: 5, right: 5, left: -25, bottom: 0 } // Minimal margins for compact
+             : { top: 5, right: 30, left: 20, bottom: 40 } // Original margins
+           }
         >
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
           <XAxis
@@ -150,36 +153,45 @@ const AnalysisChartView = ({ dataSeries1, dataSeries2, metric1Info, metric2Info 
             scale="time"
             domain={visibleTimeDomain || ['auto', 'auto']} // Use state or default if null
             allowDataOverflow={true} // Important for zoom
-            tickFormatter={(timestamp) => format(new Date(timestamp), 'MMM yyyy')} // Format timestamp back to date string
+            tickFormatter={(timestamp) => format(new Date(timestamp), size === 'compact' ? 'MMM' : 'MMM yyyy')} // Simpler format for compact
             stroke="#6b7280"
-            fontSize={10}
-            dy={5} // Offset tick label down
+            fontSize={size === 'compact' ? 8 : 10} // Smaller font for compact
+            dy={size === 'compact' ? 2 : 5}
+            // Hide ticks completely in compact mode? Or just simplify? Let's simplify for now.
+            // tick={size === 'compact' ? false : true} // Option to hide ticks
           />
           {/* Y Axis 1 (Left) */}
           <YAxis
             yAxisId={yAxis1Id}
             orientation="left"
-            stroke="#8B5CF6" // Example color for axis 1
-            fontSize={10}
-            dx={-5}
-            domain={['auto', 'auto']} // Auto domain based on data assigned to this axis
-            label={{ value: `${metric1Info.name} (${metric1Info.unit})`, angle: -90, position: 'insideLeft', fill: '#8B5CF6', fontSize: 11, dy: 40 }} // Metric 1 Label
+            stroke="#8B5CF6"
+            fontSize={size === 'compact' ? 8 : 10}
+            dx={size === 'compact' ? -2 : -5}
+            domain={['auto', 'auto']}
+            // Hide label in compact mode
+            label={size === 'compact' ? undefined : { value: `${metric1Info.name} (${metric1Info.unit})`, angle: -90, position: 'insideLeft', fill: '#8B5CF6', fontSize: 11, dy: 40 }}
+            // Hide ticks completely in compact mode?
+            // tick={size === 'compact' ? false : true}
           />
           {/* Y Axis 2 (Right) - Only render if not single metric */}
           {!isSingleMetric && (
             <YAxis
               yAxisId={yAxis2Id}
               orientation="right"
-              stroke="#10B981" // Example color for axis 2
-              fontSize={10}
-              dx={5}
-              domain={['auto', 'auto']} // Auto domain based on data assigned to this axis
-              label={{ value: `${metric2Info.name} (${metric2Info.unit})`, angle: 90, position: 'insideRight', fill: '#10B981', fontSize: 11, dy: -40 }} // Metric 2 Label
+              stroke="#10B981"
+              fontSize={size === 'compact' ? 8 : 10}
+              dx={size === 'compact' ? 2 : 5}
+              domain={['auto', 'auto']}
+              // Hide label in compact mode
+              label={size === 'compact' ? undefined : { value: `${metric2Info.name} (${metric2Info.unit})`, angle: 90, position: 'insideRight', fill: '#10B981', fontSize: 11, dy: -40 }}
+              // Hide ticks completely in compact mode?
+              // tick={size === 'compact' ? false : true}
             />
           )}
 
           <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3' }} />
-          <Legend verticalAlign="top" height={30} iconSize={10} wrapperStyle={{ fontSize: '11px' }} />
+          {/* Conditionally render Legend */}
+          {size !== 'compact' && <Legend verticalAlign="top" height={30} iconSize={10} wrapperStyle={{ fontSize: '11px' }} />}
 
           {/* Render Metric 1 */}
           {metric1IsLine && (
@@ -263,67 +275,39 @@ const AnalysisChartView = ({ dataSeries1, dataSeries2, metric1Info, metric2Info 
             {/* NOTE: The connecting line for scatter plots might need adjustment or removal
                  if it causes issues within ComposedChart, but let's test first. */}
 
-           {/* Brush for Zooming/Panning */}
-           <Brush
-              dataKey="dateValue"
-              height={30}
-              stroke="#8B5CF6"
-              fill="#f3e8ff" // Light purple fill
-              // Control brush position using state derived from initial calculation
-              startIndex={brushIndices?.startIndex}
-              endIndex={brushIndices?.endIndex}
-              tickFormatter={(timestamp) => format(new Date(timestamp), 'MMM dd')} // More granular format for brush
-              onChange={handleBrushChange} // Update state on change
-            >
-              {/* Need a tiny chart inside the brush - duplicate the main chart structure minimally */}
-              {/* Replicating the main chart structure inside the brush for context */}
-              {/* Use ComposedChart here too for consistency if needed, or keep LineChart if simpler */}
-              <ComposedChart>
-                 {/* Minimal representation of the data for the brush context */}
-                 {metric1IsLine && <Line dataKey="metric1Value" stroke="#8B5CF6" dot={false} />}
-                 {metric1IsScatter && <Scatter dataKey="metric1Value" fill="#8B5CF6" shape="circle" />}
-                 {!isSingleMetric && metric2IsLine && <Line dataKey="metric2Value" stroke="#10B981" dot={false} />}
-                 {!isSingleMetric && metric2IsScatter && <Scatter dataKey="metric2Value" fill="#10B981" shape="triangle" />}
-              </ComposedChart>
-              {/* This is tricky - often requires duplicating chart config or a simpler overview chart */}
-              {/* For simplicity, let's omit the inner chart for now, Brush will still work */}
-            </Brush>
+           {/* Conditionally render Brush */}
+           {size !== 'compact' && (
+             <Brush
+                dataKey="dateValue"
+                height={30}
+                stroke="#8B5CF6"
+                fill="#f3e8ff"
+                startIndex={brushIndices?.startIndex}
+                endIndex={brushIndices?.endIndex}
+                tickFormatter={(timestamp) => format(new Date(timestamp), 'MMM dd')}
+                onChange={handleBrushChange}
+              >
+                {/* Minimal chart inside brush */}
+                <ComposedChart>
+                   {metric1IsLine && <Line dataKey="metric1Value" stroke="#8B5CF6" dot={false} />}
+                   {metric1IsScatter && <Scatter dataKey="metric1Value" fill="#8B5CF6" shape="circle" />}
+                   {!isSingleMetric && metric2IsLine && <Line dataKey="metric2Value" stroke="#10B981" dot={false} />}
+                   {!isSingleMetric && metric2IsScatter && <Scatter dataKey="metric2Value" fill="#10B981" shape="triangle" />}
+                </ComposedChart>
+              </Brush>
+           )}
 
          </ComposedChart>
        </ResponsiveContainer>
 
-       {/* Debug Tables */}
-       {/* Adjust table layout based on single/dual metric */}
-       <div className={`mt-4 ${isSingleMetric ? '' : 'grid grid-cols-2 gap-4'} text-xs`}>
-         <div>
-           <h4 className="font-semibold mb-1">{metric1Info.name} (dataSeries1)</h4>
-           <table className="w-full border-collapse border border-gray-300">
-             <thead>
-               <tr className="bg-gray-100">
-                 <th className="border border-gray-300 p-1">Date</th>
-                 <th className="border border-gray-300 p-1">Value</th>
-               </tr>
-             </thead>
-             <tbody>
-               {(dataSeries1 || []).map((d, i) => (
-                 <tr key={i}>
-                   <td className="border border-gray-300 p-1">{d.date}</td>
-                   <td className="border border-gray-300 p-1">{d.value}</td>
-                 </tr>
-               ))}
-               {(dataSeries1 || []).length === 0 && (
-                 <tr>
-                   <td colSpan="2" className="border border-gray-300 p-1 text-center text-gray-500">No data</td>
-                 </tr>
-               )}
-             </tbody>
-           </table>
-         </div>
-         {/* Only render second table if not single metric */}
-         {!isSingleMetric && (
+       {/* Conditionally render Debug Tables */}
+       {size !== 'compact' && (
+         <div className={`mt-4 ${isSingleMetric ? '' : 'grid grid-cols-2 gap-4'} text-xs`}>
+           {/* Metric 1 Table */}
            <div>
-             <h4 className="font-semibold mb-1">{metric2Info.name} (dataSeries2)</h4>
+             <h4 className="font-semibold mb-1">{metric1Info.name} (dataSeries1)</h4>
              <table className="w-full border-collapse border border-gray-300">
+               {/* ... table content ... */}
                <thead>
                  <tr className="bg-gray-100">
                    <th className="border border-gray-300 p-1">Date</th>
@@ -331,13 +315,13 @@ const AnalysisChartView = ({ dataSeries1, dataSeries2, metric1Info, metric2Info 
                  </tr>
                </thead>
                <tbody>
-                 {(dataSeries2 || []).map((d, i) => (
+                 {(dataSeries1 || []).map((d, i) => (
                    <tr key={i}>
                      <td className="border border-gray-300 p-1">{d.date}</td>
                      <td className="border border-gray-300 p-1">{d.value}</td>
                    </tr>
                  ))}
-                 {(dataSeries2 || []).length === 0 && (
+                 {(dataSeries1 || []).length === 0 && (
                    <tr>
                      <td colSpan="2" className="border border-gray-300 p-1 text-center text-gray-500">No data</td>
                    </tr>
@@ -345,8 +329,36 @@ const AnalysisChartView = ({ dataSeries1, dataSeries2, metric1Info, metric2Info 
                </tbody>
              </table>
            </div>
-         )}
-       </div>
+           {/* Metric 2 Table */}
+           {!isSingleMetric && (
+             <div>
+               <h4 className="font-semibold mb-1">{metric2Info.name} (dataSeries2)</h4>
+               <table className="w-full border-collapse border border-gray-300">
+                 {/* ... table content ... */}
+                 <thead>
+                   <tr className="bg-gray-100">
+                     <th className="border border-gray-300 p-1">Date</th>
+                     <th className="border border-gray-300 p-1">Value</th>
+                   </tr>
+                 </thead>
+                 <tbody>
+                   {(dataSeries2 || []).map((d, i) => (
+                     <tr key={i}>
+                       <td className="border border-gray-300 p-1">{d.date}</td>
+                       <td className="border border-gray-300 p-1">{d.value}</td>
+                     </tr>
+                   ))}
+                   {(dataSeries2 || []).length === 0 && (
+                     <tr>
+                       <td colSpan="2" className="border border-gray-300 p-1 text-center text-gray-500">No data</td>
+                     </tr>
+                   )}
+                 </tbody>
+               </table>
+             </div>
+           )}
+         </div>
+       )}
      </div>
    );
  };

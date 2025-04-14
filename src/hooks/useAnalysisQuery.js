@@ -146,8 +146,10 @@ export const useAnalysisQuery = (genAI) => {
   // Modified to accept the payload object
   const submitAnalysisQuery = async (payload) => {
     const { prompt, files: userFiles = [], includeHealthRecord = false } = payload;
+    console.log('[useAnalysisQuery] submitAnalysisQuery called with payload:', payload); // <-- ADDED LOG
 
     if (!genAI) {
+      console.error('[useAnalysisQuery] AI Service not available.'); // <-- ADDED LOG
       setAnalysisError("AI Service not available for query analysis.");
       setAnalysisLoading(false);
       setDisplayPlan([]);
@@ -219,7 +221,7 @@ User Prompt: "${prompt}"
       });
       const response = result.response;
       initialPlanData = JSON.parse(response.text());
-      console.log("Received Initial Planning structure:", initialPlanData);
+      console.log("[useAnalysisQuery] Received Initial Planning structure:", initialPlanData); // <-- MODIFIED LOG
 
     } catch (e) {
       console.error("Error getting initial planning:", e);
@@ -291,8 +293,12 @@ for (const file of allFilesToProcess) { // Use the combined list of files
         setProcessingStatus(null); // Clear status after loop completes
         // Update the display plan with aggregated findings
         finalPlanData.displayPlan[searchTaskIndex].params.findings = allFindings;
-        console.log("Aggregated all findings:", allFindings);
+        console.log("[useAnalysisQuery] Aggregated all findings:", allFindings); // <-- MODIFIED LOG
+      } else {
+        console.log("[useAnalysisQuery] Document search needed but no search query found in initial plan."); // <-- ADDED LOG
       }
+    } else {
+       console.log("[useAnalysisQuery] Document search not required or no files to search."); // <-- ADDED LOG
     }
 
     // --- Step 3: Process Final Plan (Add Metric Info, etc.) ---
@@ -340,10 +346,11 @@ for (const file of allFilesToProcess) { // Use the combined list of files
 
     // --- Step 4: Set Final State ---
     if (!finalPlanData || !Array.isArray(finalPlanData.displayPlan) || finalPlanData.displayPlan.length === 0) {
+        console.log("[useAnalysisQuery] No valid display plan generated after all steps. Setting empty array."); // <-- MODIFIED LOG
         setDisplayPlan([]);
-        console.log("No valid display plan generated after all steps.");
         return [];
     } else {
+        console.log("[useAnalysisQuery] Setting final displayPlan:", finalPlanData.displayPlan); // <-- ADDED LOG
         setDisplayPlan(finalPlanData.displayPlan);
         return finalPlanData.displayPlan;
     }

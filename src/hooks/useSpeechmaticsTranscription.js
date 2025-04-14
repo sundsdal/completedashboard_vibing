@@ -216,7 +216,7 @@ export function useSpeechmaticsTranscription() {
       // Configure and start client
       console.log("useSpeechmaticsTranscription: Starting client connection...");
       const config = {
-        transcription_config: { language: 'en',     "diarization": "speaker",     "operating_point": "enhanced", },
+        transcription_config: { language: 'en',     diarization: "speaker",     operating_point: "enhanced", },
         audio_format: { type: 'raw', encoding: 'pcm_f32le', sample_rate: RECORDING_SAMPLE_RATE }
       };
       await clientRef.current.start(jwt, config);

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import DynamicDisplayView from './DynamicDisplayView';
-import { useAnalysisQuery } from '../hooks/useAnalysisQuery';
+// Removed internal useAnalysisQuery import
+import { useOutletContext } from 'react-router-dom'; // Import useOutletContext
 import { usePromptStore } from '../hooks/usePromptStore'; // Import prompt store hook
 // import { useTranscriptionStore } from '../hooks/useTranscriptionStore'; // Transcription not needed here
 import { Button } from './ui/button';
@@ -60,14 +61,17 @@ const PromptForm = ({ prompt, onSave, onCancel }) => {
 
 const QueryView = () => {
   // --- Hooks ---
+  // Get analysis state and handlers from MainLayout context
   const {
-    submitAnalysisQuery,
-    analysisLoading: isLoading,
-    displayPlan: results, // This is the structured display plan
-    analysisError: error,
+    displayPlan: results, // Rename to match existing usage
+    analysisLoading: isLoading, // Rename to match existing usage
+    analysisError: error, // Rename to match existing usage
     processingStatus,
     clearAnalysisResults,
-  } = useAnalysisQuery(); // Note: genAI instance should be passed if needed, assuming it's handled globally or via context
+    submitAnalysisQuery, // Get submit function from context
+    // genAI, // Get genAI from context if needed locally (not currently used directly here)
+    dashboardData // Get dashboardData from context
+  } = useOutletContext();
 
   const { getPrompts, addPrompt, updatePrompt, deletePrompt } = usePromptStore();
   // const { selectedTranscription } = useTranscriptionStore(); // Not needed here
@@ -185,136 +189,27 @@ const QueryView = () => {
     };
 
     // Call the hook's submission function
-    console.log("QueryView: Submitting analysis query with payload:", queryPayload);
-    submitAnalysisQuery(queryPayload); // useAnalysisQuery handles adding health records if needed
+    console.log("QueryView: Submitting analysis query via context with payload:", queryPayload);
+    submitAnalysisQuery(queryPayload); // Call the submit function from context
 
   }, [freeFormPrompt, freeFormFiles, includeHealthRecord, submitAnalysisQuery, clearAnalysisResults]);
 
 
   return (
-    <div className="flex flex-col h-full p-4 space-y-4 bg-gray-50">
-      <h1 className="text-xl font-semibold text-gray-800">AI Analysis Query</h1>
+    // Removed outer padding and title, adjusted flex direction for single column
+    <div className="flex flex-col h-full bg-gray-50">
+      {/* Removed h1 title */}
 
-      {/* Main Content Area (Input + Output) */}
-      <div className="flex-grow flex flex-col md:flex-row gap-4 overflow-hidden">
+      {/* Main Content Area - Now just the output */}
+      <div className="flex-grow flex flex-col overflow-hidden p-4"> {/* Added padding here */}
+        {/* Left Side: Prompt Input & Controls - REMOVED */}
 
-        {/* Left Side: Prompt Input & Controls */}
-        <Card className="w-full md:w-1/2 flex flex-col">
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle>{currentPromptName ? `Editing: ${currentPromptName}` : 'Compose Query'}</CardTitle>
-              {/* Save Button */}
-              <Button variant="outline" size="sm" onClick={openSaveDialog} disabled={!freeFormPrompt.trim()}>
-                  <ArrowDownTrayIcon className="h-4 w-4 mr-1" /> Save Prompt
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="flex-grow flex flex-col space-y-4 overflow-y-auto">
-            {/* Free-form Prompt Textarea */}
-            <div className="flex-grow flex flex-col">
-              <Label htmlFor="freeform-prompt" className="mb-1">Prompt Text</Label>
-              <Textarea
-                id="freeform-prompt"
-                placeholder="Enter your analysis prompt here (e.g., 'compare hrv and steps', 'search documents for mentions of fatigue')..."
-                value={freeFormPrompt}
-                onChange={(e) => {
-                    setFreeFormPrompt(e.target.value);
-                    // If user modifies text of a loaded prompt, clear the name/editing context
-                    if (editingPrompt && e.target.value !== editingPrompt.promptText) {
-                        setCurrentPromptName('');
-                        setEditingPrompt(null); // No longer editing the loaded prompt's name/text association
-                    }
-                }}
-                className="flex-grow resize-none"
-              />
-            </div>
-
-            {/* File Input and Display Area */}
-            <div>
-              <Label htmlFor="freeform-file-input" className="flex items-center cursor-pointer text-sm text-blue-600 hover:text-blue-800 mb-1">
-                <PaperClipIcon className="h-4 w-4 mr-1" /> Attach Files (PDF, Image, Text, etc.)
-              </Label>
-              <Input
-                id="freeform-file-input"
-                type="file"
-                multiple
-                className="hidden"
-                onChange={handleFreeFormFileChange}
-                accept=".pdf,image/*,.txt,.md,.csv,.json,.xml,.html,.css,.js,audio/*,video/*"
-              />
-              {freeFormFiles.length > 0 && (
-                <div className="mt-1 space-x-1 space-y-1">
-                  {freeFormFiles.map((file) => (
-                    <Badge key={file.id} variant="secondary" className="relative group pr-6">
-                      {file.name}
-                      <button
-                        onClick={() => removeFreeFormFile(file.id)}
-                        className="absolute top-0 right-0 p-0.5 text-gray-500 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                        title="Remove file"
-                      >
-                        <XCircleIcon className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Include Health Record Checkbox */}
-            <div className="flex items-center space-x-2 pt-2">
-              <Checkbox
-                id="include-health-record"
-                checked={includeHealthRecord}
-                onCheckedChange={setIncludeHealthRecord}
-              />
-              <Label htmlFor="include-health-record" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                Include Full Patient Health Record (All PDFs)
-              </Label>
-            </div>
-          </CardContent>
-          <CardFooter className="flex-shrink-0">
-             {/* Run Query Button */}
-             <Button onClick={handleRunQuery} disabled={isLoading || (!freeFormPrompt.trim() && freeFormFiles.length === 0 && !includeHealthRecord)}>
-              {isLoading ? 'Running...' : 'Run Query'}
-            </Button>
-          </CardFooter>
-        </Card>
-
-        {/* Right Side: Saved Prompts & Output */}
-        <div className="w-full md:w-1/2 flex flex-col gap-4 overflow-hidden">
-            {/* Saved Prompts List */}
-            <Card className="flex-shrink-0">
-                <CardHeader>
-                    <CardTitle>Saved Prompts</CardTitle>
-                </CardHeader>
-                <CardContent className="max-h-48 overflow-y-auto">
-                    {prompts.length === 0 ? (
-                        <p className="text-sm text-gray-500">No saved prompts yet. Use the 'Save Prompt' button above.</p>
-                    ) : (
-                        <ul className="space-y-2">
-                        {prompts.map((prompt) => (
-                            <li key={prompt.id} className="flex items-center justify-between p-2 border rounded bg-white hover:bg-gray-50">
-                            <div className="flex-1 overflow-hidden mr-2">
-                                <span className="font-medium truncate block" title={prompt.name}>{prompt.name}</span>
-                            </div>
-                            <div className="flex items-center space-x-1 flex-shrink-0">
-                                {/* Load button */}
-                                <Button variant="ghost" size="sm" onClick={() => loadSavedPrompt(prompt)} title="Load Prompt">
-                                    <PencilIcon className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="sm" onClick={() => handleDeletePrompt(prompt.id)} title="Delete Prompt" className="text-red-600 hover:text-red-700">
-                                <TrashIcon className="h-4 w-4" />
-                                </Button>
-                            </div>
-                            </li>
-                        ))}
-                        </ul>
-                    )}
-                </CardContent>
-            </Card>
+        {/* Right Side: Now only the Output */}
+        {/* Removed outer div and Saved Prompts Card */}
 
             {/* Output Display Area */}
-            <Card className="flex-grow flex flex-col overflow-hidden">
+            {/* Output Display Card - Make it take full width and height */}
+            <Card className="flex-grow flex flex-col overflow-hidden w-full h-full">
                 <CardHeader>
                     <CardTitle>Analysis Output</CardTitle>
                 </CardHeader>
@@ -328,8 +223,19 @@ const QueryView = () => {
                     {error && <p className="text-sm text-red-600">Error: {error}</p>}
                     {/* Render DynamicDisplayView if 'results' (displayPlan) exists and is valid */}
                     {!isLoading && !error && (!results || results.length === 0) && <p className="text-sm text-gray-500">Output will appear here after running a query.</p>}
+                    {/* Render DynamicDisplayView using context state */}
                     {results && Array.isArray(results) && results.length > 0 && (
-                         <DynamicDisplayView displayPlan={results} query={freeFormPrompt} onBack={clearAnalysisResults} />
+                         <DynamicDisplayView
+                            displayPlan={results}
+                            // query={freeFormPrompt} // Pass query if needed by DynamicDisplayView
+                            onClose={clearAnalysisResults} // Use onClose prop as defined in MainLayout
+                            isLoading={isLoading} // Pass loading state
+                            error={error} // Pass error state
+                            status={processingStatus} // Pass status
+                            // Pass the actual data needed by DynamicDisplayView
+                            analysisResult={dashboardData?.analysisResult} // <-- ADDED
+                            acceptedFiles={dashboardData?.files} // <-- ADDED
+                         />
                     )}
                     {/* Handle cases where results might not be a valid displayPlan array */}
                      {!isLoading && results && (!Array.isArray(results) || results.length === 0) && (
@@ -340,27 +246,10 @@ const QueryView = () => {
                      )}
                 </CardContent>
             </Card>
-        </div>
+        {/* Removed closing div for right side */}
       </div>
 
-      {/* Single Dialog for Saving Prompts (Create/Edit Name) */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent>
-          <DialogHeader>
-             {/* Title changes based on whether we are editing or creating */}
-             <DialogTitle>{editingPrompt?.id ? 'Update Prompt Name' : 'Save New Prompt'}</DialogTitle>
-          </DialogHeader>
-          {/* Render PromptForm only when the dialog is open */}
-          {isFormOpen && (
-            <PromptForm
-              key={editingPrompt?.id || 'new-save'} // Force re-mount on context change
-              prompt={editingPrompt} // Pass the prompt data (including text) for context
-              onSave={handleSavePrompt} // Saves name and potentially updates existing prompt
-              onCancel={() => { setIsFormOpen(false); setEditingPrompt(null); }} // Clear context on cancel
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Removed Prompt Saving Dialog */}
     </div>
   );
 };
