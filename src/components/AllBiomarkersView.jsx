@@ -9,6 +9,19 @@ import { formatDate, isOutOfRange } from '../lib/utils'; // Import helper functi
 
 // Helper functions are now imported from utils.js
 
+// Simple slugify function
+const slugify = (text) => {
+  if (!text) return '';
+  return text
+    .toString()
+    .toLowerCase()
+    .replace(/\s+/g, '-') // Replace spaces with -
+    .replace(/[^\w-]+/g, '') // Remove all non-word chars
+    .replace(/--+/g, '-') // Replace multiple - with single -
+    .replace(/^-+/, '') // Trim - from start of text
+    .replace(/-+$/, ''); // Trim - from end of text
+};
+
 const AllBiomarkersView = () => {
   // Get data from Outlet context
   const { dashboardData } = useOutletContext();
@@ -19,6 +32,12 @@ const AllBiomarkersView = () => {
 
   // Handler for back button
   const handleBack = () => navigate('/');
+
+  const handleBiomarkerClick = (biomarkerName) => {
+    if (biomarkerName) {
+      navigate(`/biomarkers/${slugify(biomarkerName)}`);
+    }
+  };
 
   return (
     <div className="bg-white p-6 rounded-lg shadow">
@@ -43,7 +62,11 @@ const AllBiomarkersView = () => {
               : <CheckCircleIcon className={`h-4 w-4 ${statusColor}`} />;
 
             return (
-              <div key={i} className="border border-gray-200 p-4 rounded-lg hover:shadow-md transition-shadow duration-200">
+              <div
+                key={i}
+                className="border border-gray-200 p-4 rounded-lg hover:shadow-md transition-shadow duration-200 cursor-pointer"
+                onClick={() => handleBiomarkerClick(result.name)}
+              >
                 <div className="flex justify-between items-center mb-2">
                   <p className="text-sm font-semibold text-gray-800">{result.name || 'Unnamed Test'}</p>
                   <div className={`flex items-center space-x-1 text-xs font-medium ${statusColor}`}>
@@ -57,7 +80,7 @@ const AllBiomarkersView = () => {
                 </p>
                 <div className="flex justify-between items-center text-xs text-gray-500">
                   <span>{formatDate(result.date) || 'Date unknown'}</span>
-                  <ChevronRightSolidIcon className="h-4 w-4 text-gray-400 cursor-pointer" />
+                  {/* Chevron icon removed as the whole card is clickable */}
                 </div>
               </div>
             );

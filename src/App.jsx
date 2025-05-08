@@ -15,6 +15,7 @@ import MainLayout from './components/MainLayout';
 import SummaryDashboard from './components/SummaryDashboard'; // Import SummaryDashboard
 import AllEventsView from './components/AllEventsView'; // Import AllEventsView
 import AllBiomarkersView from './components/AllBiomarkersView'; // Import AllBiomarkersView
+import BiomarkerDetailView from './components/BiomarkerDetailView'; // Import BiomarkerDetailView
 import QueryView from './components/QueryView'; // Import the actual QueryView component
 import FilesView from './components/FilesView'; // Import the actual FilesView component
 import ClinicView from './components/ClinicView'; // Import the new ClinicView component
@@ -445,6 +446,7 @@ function App() {
             <Route index element={<SummaryDashboard />} />
             <Route path="events" element={<AllEventsView />} />
             <Route path="biomarkers" element={<AllBiomarkersView />} />
+            <Route path="biomarkers/:biomarkerName" element={<BiomarkerDetailView />} />
             <Route path="query" element={<QueryView />} />
             <Route path="files" element={<FilesView />} />
             <Route path="transcriptions" element={<TranscriptionListView />} />
