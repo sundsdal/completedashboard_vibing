@@ -13,14 +13,28 @@ if (!SPEECHMATICS_API_KEY) {
 // Function to fetch JWT
 // DEFERRED TODO: JWT fetching must be moved to a secure backend. This is a critical security measure.
 const getSpeechmaticsJWT = async (apiKey) => {
-  // apiKey is passed but not used in this placeholder to avoid exposing it if accidentally uncommenting mock token
-  console.error("CRITICAL SECURITY RISK: JWT must be fetched from a secure backend. This is a placeholder.");
-  // Option 1: Throw an error to prevent accidental usage
-  throw new Error("JWT fetching not implemented securely. Replace this function with a backend call.");
-
-  // Option 2: Return a mock token for local development ONLY (ensure this is never committed uncommented for production builds)
-  // console.warn("DEVELOPMENT ONLY: Using mock JWT token. DO NOT USE IN PRODUCTION.");
-  // return "mock-jwt-token-for-local-dev-only";
+  if (!apiKey) {
+    throw new Error('Speechmatics API key not configured.');
+  }
+  try {
+    const response = await fetch('https://mp.speechmatics.com/v1/api_keys?type=rt', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ ttl: JWT_TTL_SECONDS }),
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(`Failed to fetch JWT: ${response.status} ${response.statusText} - ${errorData.detail || errorData.error}`);
+    }
+    const data = await response.json();
+    return data.key_value;
+  } catch (err) {
+    console.error("Error fetching Speechmatics JWT:", err);
+    throw err;
+  }
 };
 
 export function useSpeechmaticsTranscription() {
