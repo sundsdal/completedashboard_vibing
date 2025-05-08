@@ -2,16 +2,9 @@ import React from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom'; // Import useOutletContext and useNavigate
 // Removed Link import
 import { ArrowLeftIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
+import { formatDate } from '../lib/utils'; // Import formatDate
 
-// Helper to format date string (copied from SummaryDashboard for now, consider moving to utils)
-const formatDate = (dateString) => {
-  if (!dateString) return 'Date unknown';
-  try {
-    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  } catch (e) {
-    return dateString; // Return original if parsing fails
-  }
-};
+// Helper function is now imported from utils.js
 
 const AllEventsView = () => {
   // Get data from Outlet context

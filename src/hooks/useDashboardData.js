@@ -45,13 +45,13 @@ export const useDashboardData = (genAI) => {
   // Function to perform background analysis of files
   const analyzeFilesInBackground = async (fileDataArray) => {
     if (!genAI || !fileDataArray || fileDataArray.length === 0) {
-      console.log("Background Analysis: Skipping (no AI or no files).");
+      // console.log("Background Analysis: Skipping (no AI or no files).");
       setIsAnalyzing(false);
       setAnalysisResult(null); // Ensure result is null if skipped
       return null; // Return null or indicate skip
     }
 
-    console.log("Background Analysis: Starting...");
+    // console.log("Background Analysis: Starting...");
     setIsAnalyzing(true); setAnalysisError(null); setAnalysisResult(null);
     let jsonResult = null;
 
@@ -66,14 +66,14 @@ export const useDashboardData = (genAI) => {
       });
       const response = result.response;
       jsonResult = JSON.parse(response.text());
-      console.log("Background Analysis: Success, result:", jsonResult);
+      // console.log("Background Analysis: Success, result:", jsonResult);
       setAnalysisResult(jsonResult); // Store the result
     } catch (e) {
       console.error("Background Analysis: Error:", e);
       setAnalysisError(`Failed to analyze files: ${e.message}`);
       setAnalysisResult(null);
     } finally {
-      console.log("Background Analysis: Finished.");
+      // console.log("Background Analysis: Finished.");
       setIsAnalyzing(false);
     }
     return jsonResult; // Return the result (or null on error)
@@ -82,14 +82,14 @@ export const useDashboardData = (genAI) => {
   // Function to select relevant dashboard items
   const selectDashboardItems = async (summaryText, pointsList, timeline, results) => {
     if (!genAI || !summaryText) {
-      console.log("Selection: Skipping (no AI or context).");
+      // console.log("Selection: Skipping (no AI or context).");
       return { selectedEventIndices: [], selectedBiomarkerIndices: [] }; // Return empty selection
     }
 
     const safeTimeline = Array.isArray(timeline) ? timeline : [];
     const safeResults = Array.isArray(results) ? results : [];
 
-    console.log("Selection: Starting AI selection...");
+    // console.log("Selection: Starting AI selection...");
     setIsSelecting(true);
     let currentSelection = { selectedEventIndices: [], selectedBiomarkerIndices: [] }; // Default
 
@@ -114,7 +114,7 @@ export const useDashboardData = (genAI) => {
       });
       const response = result.response;
       const selectionJson = JSON.parse(response.text());
-      console.log("Selection: Success, result:", selectionJson);
+      // console.log("Selection: Success, result:", selectionJson);
 
       if (selectionJson && Array.isArray(selectionJson.selectedEventIndices) && Array.isArray(selectionJson.selectedBiomarkerIndices)) {
         currentSelection = selectionJson; // Store the valid selection
@@ -133,7 +133,7 @@ export const useDashboardData = (genAI) => {
       currentSelection = { selectedEventIndices: fallbackEvents, selectedBiomarkerIndices: fallbackBiomarkers };
       // Consider setting an error state specific to selection
     } finally {
-      console.log("Selection: Finished.");
+      // console.log("Selection: Finished.");
       setIsSelecting(false);
     }
      return currentSelection; // Return the selection result

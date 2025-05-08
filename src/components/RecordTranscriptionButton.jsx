@@ -1,6 +1,6 @@
-import React from 'react'; // Removed useState, useEffect, useCallback, useRef
+import React, { useState } from 'react';
 // Removed useRealtimeTranscription import
-import { Mic, Loader2 } from 'lucide-react';
+import { Mic, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { buttonVariants } from './ui/button'; // Import variants instead of Button component
 import { cn } from '../lib/utils'; // Import cn utility
 import { Textarea } from './ui/textarea';
@@ -14,6 +14,8 @@ const RecordTranscriptionButton = ({
   transcriptionHandlers,
 }) => {
   console.log("RecordTranscriptionButton rendering (Presentational)...");
+
+  const [isTranscriptionVisible, setIsTranscriptionVisible] = useState(false);
 
   // Destructure props for easier access
   const {
@@ -64,7 +66,7 @@ const RecordTranscriptionButton = ({
   }
 
   return (
-    <div className="relative">
+    <div className="relative flex items-center space-x-2">
       {/* Render a standard button and apply variants manually */}
       <button
         type="button" // Explicitly set type for standard button
@@ -79,8 +81,23 @@ const RecordTranscriptionButton = ({
         {buttonContent}
       </button>
 
-      {/* Transcription Display Area */}
+      {/* Button to toggle transcription visibility */}
       {(isConnecting || isRecording || error) && (
+        <button
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'outline', size: 'icon' }),
+            'rounded-full'
+          )}
+          onClick={() => setIsTranscriptionVisible(!isTranscriptionVisible)}
+          title={isTranscriptionVisible ? "Hide Transcription" : "Show Transcription"}
+        >
+          {isTranscriptionVisible ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+      )}
+
+      {/* Transcription Display Area */}
+      {isTranscriptionVisible && (isConnecting || isRecording || error) && (
         <div
           className="absolute top-full left-0 mt-2 w-80 max-h-64 overflow-hidden p-4 bg-white border border-gray-300 rounded-md shadow-lg z-10 flex flex-col"
         >

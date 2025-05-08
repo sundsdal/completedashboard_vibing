@@ -5,9 +5,9 @@ import { Button, buttonVariants } from './ui/button'; // Import variants
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './ui/card';
 import { cn } from '../lib/utils'; // Import cn
 
-// TODO: Decide on the actual routes later when updating App.jsx
-const NEW_PLAN_ROUTE = '/diet-plans/new'; // Placeholder
-const PLAN_DETAIL_ROUTE_BASE = '/diet-plans/'; // Placeholder (e.g., /diet-plans/:planId)
+// Updated routes to match the new structure
+const NEW_PLAN_ROUTE = '/diet/plans/new';
+const PLAN_DETAIL_ROUTE_BASE = '/diet/plans/';
 
 const DietPlanListView = () => {
   const { plans, loading, error, deletePlan } = useDietPlanData();

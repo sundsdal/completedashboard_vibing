@@ -67,7 +67,7 @@ const RecipeCard = ({
     );
   } else {
     return (
-      <Link to={`/clinic/diet/${recipe.id}`} className="block group"> {/* Corrected path */}
+      <Link to={`/diet/${recipe.id}`} className="block group"> {/* Updated path to match new route structure */}
         {CardContentComponent}
       </Link>
     );

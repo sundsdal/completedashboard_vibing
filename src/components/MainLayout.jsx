@@ -4,7 +4,6 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 // Removed useDashboardData import
 import { useAnalysisQuery } from '../hooks/useAnalysisQuery';
-import InsightsBox from './InsightsBox'; // Import the insights component
 import QueryBox from './QueryBox'; // Import the new query box component
 // Import Components
 import SummaryDashboard from './SummaryDashboard';
@@ -25,37 +24,40 @@ const MainLayout = ({
   // Handle case where dashboardData prop is missing (e.g., direct access before flow completion)
   if (!dashboardData) {
     console.error("MainLayout: dashboardData prop is missing.");
-    // TODO: Implement better handling - redirect or show a more user-friendly message
+    // DEFERRED TODO: Improve error handling for missing dashboardData. Consider redirecting to an error page or a more user-friendly startup sequence. Currently shows a basic error message.
     return <div className="p-4 text-red-700 bg-red-100">Error: Dashboard data is missing. Please start the flow again.</div>;
   }
 
   // Log the source if it exists within the data object
-  console.log(`MainLayout: Rendering dashboard with data from source: ${dashboardData.source || 'unknown'}`);
+  // console.log(`MainLayout: Rendering dashboard with data from source: ${dashboardData.source || 'unknown'}`);
 
   // Initialize analysis query hook (used by AnalysisPromptBar)
   // Note: The results (displayPlan) might need to be handled differently now,
   // potentially navigating to a specific route or updating shared state.
   // For now, keep it simple for the prompt bar itself.
-  // Removed state and hook usage related to the old AnalysisPromptBar
-  // const [currentDisplayPlan, setCurrentDisplayPlan] = useState(null);
-  // const [currentAnalysisQuery, setCurrentAnalysisQuery] = useState('');
-  // const {
-  //   analysisLoading,
-  //   analysisError: queryError, // Keep queryError if needed for global display
-  //   submitAnalysisQuery,
-  // } = useAnalysisQuery(genAI);
+  // Instantiate useAnalysisQuery hook
+  const {
+    submitAnalysisQuery: submitAdHocQuery, // Rename to avoid conflict if dashboardData also has it
+    displayPlan,
+    analysisLoading: adHocAnalysisLoading, // Rename to avoid conflict
+    analysisError: adHocAnalysisError,
+    clearAnalysisResults: clearAdHocAnalysisResults,
+    processingStatus
+  } = useAnalysisQuery(genAI);
 
-  // Let's check if queryError is actually used elsewhere before keeping the hook just for it.
-  // Line 117 uses queryError. We'll keep the hook for now just for that.
-   // Get the full analysis query hook state and functions
-   const {
-       submitAnalysisQuery,
-       displayPlan,
-       analysisLoading,
-       analysisError: queryError, // Keep alias for now if used elsewhere
-       processingStatus, // May be useful for display
-       clearAnalysisResults // Needed to close the dynamic view
-   } = useAnalysisQuery(genAI);
+  // Local useAnalysisQuery hook removed. Functionality should rely on dashboardData or context from App.jsx
+  // Child components like QueryView or InsightsBox might need to instantiate their own
+  // useAnalysisQuery hook if they perform independent queries.
+
+  // Destructure directly from dashboardData for clarity
+  const {
+    analysisResult, // This will serve as the basis for 'displayPlan'
+    analysisResult: initialAnalysisResult, // Result from initial file processing
+    isAnalysisLoading: initialIsAnalysisLoading, // Loading state from initial file processing
+    analysisError: initialAnalysisError,     // Error state from initial file processing
+    rawFilesData, // For context if needed by children
+  } = dashboardData;
+
 
   // Removed handlers related to the old AnalysisPromptBar
   // const handleAnalysisQuerySubmitInternal = ...
@@ -84,51 +86,40 @@ const MainLayout = ({
            {/* Always render the matched nested route component via Outlet */}
            {/* Pass dashboardData, genAI, and analysis state/handlers down via context */}
            <Outlet context={{
-             dashboardData,
+             dashboardData, // Contains initial load data (analysisResult, isAnalysisLoading, analysisError)
              genAI,
-             displayPlan,
-             analysisLoading,
-             analysisError: queryError, // Pass the error state using the correct variable name
-             processingStatus,
-             clearAnalysisResults,
-             submitAnalysisQuery // Pass submit down too, if QueryView needs to re-trigger
+             // For ad-hoc queries via QueryBox/InsightsBox, handled by useAnalysisQuery in MainLayout
+             displayPlan, // This is the displayPlan from useAnalysisQuery for QueryView
+             analysisLoading: adHocAnalysisLoading,
+             analysisError: adHocAnalysisError,
+             submitAnalysisQuery: submitAdHocQuery,
+             clearAnalysisResults: clearAdHocAnalysisResults,
+             processingStatus
             }} />
-        </main>
-      </div>
-      {/* Display potential errors from hooks */}
-      {/* {analysisError && <div className="p-4 text-red-600 bg-red-100 rounded m-4">Dashboard Data Error: {analysisError}</div>} */}
-      {/* Render the InsightsBox, passing necessary props */}
-      <InsightsBox
-        transcriptionText={transcriptionState?.text || ''}
-        submitAnalysisQuery={submitAnalysisQuery}
-        displayPlan={displayPlan}
-        analysisLoading={analysisLoading}
-        analysisError={queryError}
-        genAI={genAI} // Pass genAI instance down
-      />
-      {/* Keep this error display for now? Or let InsightsBox handle it?
-          If InsightsBox handles errors originating from transcript queries, this might be redundant.
-          Let's comment it out for now.
-      {queryError && <div className="p-4 text-red-600 bg-red-100 rounded m-4 fixed bottom-20 right-4 z-50">Analysis Query Error: {queryError?.message}</div>}
-      */}
-      {/* Render the QueryBox */}
-      {/* QueryBox is always rendered */}
-      <QueryBox
-        submitAnalysisQuery={submitAnalysisQuery}
-        analysisLoading={analysisLoading}
-      />
-      {/* Removed direct rendering of DynamicDisplayView */}
+       </main>
+     </div>
+     {/* Display potential errors from hooks */}
+     {initialAnalysisError && <div className="p-4 text-red-600 bg-red-100 rounded m-4">Dashboard Data Error: {initialAnalysisError.message || initialAnalysisError}</div>}
+     {adHocAnalysisError && <div className="p-4 text-orange-600 bg-orange-100 rounded m-4">Query Error: {adHocAnalysisError.message || adHocAnalysisError}</div>}
+     {/* Render the QueryBox */}
+     <QueryBox
+       submitAnalysisQuery={submitAdHocQuery}
+       analysisLoading={adHocAnalysisLoading}
+     />
+     {/* Removed direct rendering of DynamicDisplayView */}
 
-      {/* Effect to navigate when displayPlan is ready */}
-      {React.useEffect(() => {
-        // Navigate only if we have a plan and are not already on the query page
-        if (displayPlan && displayPlan.length > 0 && location.pathname !== '/query') {
-          console.log("MainLayout: Navigating to /query with new displayPlan.");
-          navigate('/query');
-          // Note: We don't pass state via navigate anymore, using context instead.
-        }
-      }, [displayPlan, navigate, location.pathname])}
-    </div>
+     {/* Effect to navigate when analysisResult (acting as displayPlan) is ready */}
+     {/* {React.useEffect(() => {
+       // Navigate only if we have a result and are not already on the query page
+       // Assuming analysisResult is an array or object that indicates a plan
+       const hasDisplayableResult = analysisResult && (Array.isArray(analysisResult) ? analysisResult.length > 0 : typeof analysisResult === 'object' && Object.keys(analysisResult).length > 0);
+
+       if (hasDisplayableResult && location.pathname !== '/query') {
+         // console.log("MainLayout: Navigating to /query with new analysisResult (acting as displayPlan).");
+         // navigate('/query'); // Intentionally commented out for debugging navigation issue
+       }
+     }, [analysisResult, navigate, location.pathname])} */}
+   </div>
   );
 };
 

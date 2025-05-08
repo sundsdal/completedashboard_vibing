@@ -98,6 +98,7 @@ User Query: "{USER_QUERY}"
 
 // Placeholder function - replace with actual implementation
 // Should return Promise<Array<{name: string, mimeType: string, data: string}>>
+// Consider using the centralized `readFileAsBase64` from `src/lib/utils.js` if applicable for future implementation.
 const fetchPatientHealthRecordFiles = async () => {
     console.warn("fetchPatientHealthRecordFiles is a placeholder and needs implementation.");
     // Example: Fetch from an API or another store
@@ -112,6 +113,8 @@ const fetchPatientHealthRecordFiles = async () => {
         const journalBlob = await journalResponse.blob();
         const labBlob = await labResponse.blob();
 
+        // This internal readFile is similar to the centralized `readFileAsBase64` in `src/lib/utils.js`.
+        // If this function were to be fully implemented, it should prefer using the centralized utility.
         const readFile = (fileBlob, fileName) => {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -146,7 +149,7 @@ export const useAnalysisQuery = (genAI) => {
   // Modified to accept the payload object
   const submitAnalysisQuery = async (payload) => {
     const { prompt, files: userFiles = [], includeHealthRecord = false } = payload;
-    console.log('[useAnalysisQuery] submitAnalysisQuery called with payload:', payload); // <-- ADDED LOG
+    // console.log('[useAnalysisQuery] submitAnalysisQuery called with payload:', payload); // <-- ADDED LOG
 
     if (!genAI) {
       console.error('[useAnalysisQuery] AI Service not available.'); // <-- ADDED LOG
@@ -173,20 +176,20 @@ export const useAnalysisQuery = (genAI) => {
             const userFileNames = new Set(userFiles.map(f => f.name));
             const uniqueHealthRecordFiles = healthRecordFiles.filter(hrf => !userFileNames.has(hrf.name));
             allFilesToProcess.push(...uniqueHealthRecordFiles);
-            console.log(`Added ${uniqueHealthRecordFiles.length} unique health record files.`);
+            // console.log(`Added ${uniqueHealthRecordFiles.length} unique health record files.`);
         } catch (error) {
             console.error("Failed to fetch health record files:", error);
             setAnalysisError("Failed to fetch health record files. Proceeding without them.");
             // Continue without health record files
         }
     }
-    console.log("Total files to process:", allFilesToProcess.map(f => f.name));
+    // console.log("Total files to process:", allFilesToProcess.map(f => f.name));
 
     // --- Step 1: Initial Planning Call (Identify Tasks) ---
     let initialPlanData = null;
     try {
       setProcessingStatus('Planning analysis steps...');
-      console.log(`Getting initial plan for prompt: "${prompt}"`);
+      // console.log(`Getting initial plan for prompt: "${prompt}"`);
       const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" }); // Using 1.5 flash
 
       // Construct list of filenames being provided
@@ -221,7 +224,7 @@ User Prompt: "${prompt}"
       });
       const response = result.response;
       initialPlanData = JSON.parse(response.text());
-      console.log("[useAnalysisQuery] Received Initial Planning structure:", initialPlanData); // <-- MODIFIED LOG
+      // console.log("[useAnalysisQuery] Received Initial Planning structure:", initialPlanData); // <-- MODIFIED LOG
 
     } catch (e) {
       console.error("Error getting initial planning:", e);
@@ -241,7 +244,7 @@ User Prompt: "${prompt}"
       const searchQuery = searchParams?.query;
 
       if (searchQuery) {
-        console.log(`Executing per-document search for query: "${searchQuery}"`);
+        // console.log(`Executing per-document search for query: "${searchQuery}"`);
         const allFindings = [];
         const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" }); // Re-use or get model again
 
@@ -283,7 +286,7 @@ for (const file of allFilesToProcess) { // Use the combined list of files
                 source: fileName // Add the correct source
               }));
               allFindings.push(...findingsWithSource);
-              console.log(`Found ${findingsWithSource.length} findings in ${fileName}`);
+              // console.log(`Found ${findingsWithSource.length} findings in ${fileName}`);
             }
           } catch (e) {
             console.error(`Error searching in file ${fileName}:`, e);
@@ -293,12 +296,12 @@ for (const file of allFilesToProcess) { // Use the combined list of files
         setProcessingStatus(null); // Clear status after loop completes
         // Update the display plan with aggregated findings
         finalPlanData.displayPlan[searchTaskIndex].params.findings = allFindings;
-        console.log("[useAnalysisQuery] Aggregated all findings:", allFindings); // <-- MODIFIED LOG
+        // console.log("[useAnalysisQuery] Aggregated all findings:", allFindings); // <-- MODIFIED LOG
       } else {
-        console.log("[useAnalysisQuery] Document search needed but no search query found in initial plan."); // <-- ADDED LOG
+        // console.log("[useAnalysisQuery] Document search needed but no search query found in initial plan."); // <-- ADDED LOG
       }
     } else {
-       console.log("[useAnalysisQuery] Document search not required or no files to search."); // <-- ADDED LOG
+       // console.log("[useAnalysisQuery] Document search not required or no files to search."); // <-- ADDED LOG
     }
 
     // --- Step 3: Process Final Plan (Add Metric Info, etc.) ---
@@ -346,11 +349,11 @@ for (const file of allFilesToProcess) { // Use the combined list of files
 
     // --- Step 4: Set Final State ---
     if (!finalPlanData || !Array.isArray(finalPlanData.displayPlan) || finalPlanData.displayPlan.length === 0) {
-        console.log("[useAnalysisQuery] No valid display plan generated after all steps. Setting empty array."); // <-- MODIFIED LOG
+        // console.log("[useAnalysisQuery] No valid display plan generated after all steps. Setting empty array."); // <-- MODIFIED LOG
         setDisplayPlan([]);
         return [];
     } else {
-        console.log("[useAnalysisQuery] Setting final displayPlan:", finalPlanData.displayPlan); // <-- ADDED LOG
+        // console.log("[useAnalysisQuery] Setting final displayPlan:", finalPlanData.displayPlan); // <-- ADDED LOG
         setDisplayPlan(finalPlanData.displayPlan);
         return finalPlanData.displayPlan;
     }

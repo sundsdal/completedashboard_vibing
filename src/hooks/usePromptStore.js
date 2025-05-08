@@ -23,126 +23,130 @@ const defaultPrompts = [
   }
 ];
 
-// Helper function to get prompts from localStorage
-const getStoredPrompts = () => {
-  try {
-    const stored = localStorage.getItem(PROMPTS_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    } else {
-      // If nothing is stored, initialize with default prompts
-      console.log("Initializing default prompts in localStorage.");
-      // Ensure default prompts have unique IDs and new fields
-      const promptsWithIds = defaultPrompts.map(p => ({
-        ...p,
-        id: p.id || uuidv4(),
-        associatedDocuments: p.associatedDocuments || [],
-        includeHealthRecord: p.includeHealthRecord || false,
-      }));
-      localStorage.setItem(PROMPTS_KEY, JSON.stringify(promptsWithIds));
-      return promptsWithIds;
-    }
-  } catch (error) {
-    console.error("Error reading prompts from localStorage:", error);
-    return []; // Return empty array on error
-  }
-};
-
-// Helper function to save prompts to localStorage
-const saveStoredPrompts = (prompts) => {
-  try {
-    localStorage.setItem(PROMPTS_KEY, JSON.stringify(prompts));
-  } catch (error) {
-    console.error("Error saving prompts to localStorage:", error);
-  }
-};
-
 export function usePromptStore() {
-  // Initialize state directly from localStorage (which includes default seeding)
-  const [prompts, setPrompts] = useState(() => getStoredPrompts());
+  const [error, setError] = useState(null);
 
-  // Effect to update state if localStorage changes elsewhere
+  const getStoredPromptsInternal = useCallback(() => {
+    try {
+      setError(null);
+      const stored = localStorage.getItem(PROMPTS_KEY);
+      if (stored) {
+        return JSON.parse(stored);
+      } else {
+        // console.log("Initializing with empty prompts array in localStorage.");
+        const emptyPrompts = [];
+        localStorage.setItem(PROMPTS_KEY, JSON.stringify(emptyPrompts));
+        return emptyPrompts;
+      }
+    } catch (err) {
+      console.error("Error reading prompts from localStorage:", err);
+      setError(err);
+      return []; // Fallback to empty array on error
+    }
+  }, []); // No direct dependency on setError from parent scope
+
+  const saveStoredPromptsInternal = useCallback((promptsToSave) => {
+    try {
+      setError(null);
+      localStorage.setItem(PROMPTS_KEY, JSON.stringify(promptsToSave));
+    } catch (err) {
+      console.error("Error saving prompts to localStorage:", err);
+      setError(err);
+      // Optionally re-throw or handle more gracefully
+    }
+  }, []); // No direct dependency on setError from parent scope
+
+  const [prompts, setPrompts] = useState(() => getStoredPromptsInternal());
+
   useEffect(() => {
     const handleStorageChange = (event) => {
       if (event.key === PROMPTS_KEY) {
-        setPrompts(getStoredPrompts()); // Re-read, potentially re-seeding if cleared
+        setPrompts(getStoredPromptsInternal());
       }
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+  }, [getStoredPromptsInternal]);
 
   const addPrompt = useCallback((promptData) => {
-    // Basic validation
+    setError(null);
     if (!promptData || !promptData.name || !promptData.author || !promptData.promptText) {
-        console.warn("Attempted to add an invalid prompt object:", promptData);
-        return null;
+      const err = new Error("Invalid prompt data: name, author, and promptText are required.");
+      console.warn("Attempted to add an invalid prompt object:", promptData, err);
+      setError(err);
+      return null;
     }
     const newPrompt = {
       ...promptData,
-      id: uuidv4(), // Assign a new unique ID
-      associatedDocuments: promptData.associatedDocuments || [], // Ensure field exists
-      includeHealthRecord: promptData.includeHealthRecord || false, // Ensure field exists
+      id: uuidv4(),
+      associatedDocuments: promptData.associatedDocuments || [],
+      includeHealthRecord: promptData.includeHealthRecord || false,
     };
     setPrompts(prevPrompts => {
-        const updatedPrompts = [...prevPrompts, newPrompt];
-        saveStoredPrompts(updatedPrompts);
-        return updatedPrompts;
+      const updatedPrompts = [...prevPrompts, newPrompt];
+      saveStoredPromptsInternal(updatedPrompts);
+      return updatedPrompts;
     });
-    console.log("Prompt added:", newPrompt.id);
+    // console.log("Prompt added:", newPrompt.id);
     return newPrompt;
-  }, []);
+  }, [saveStoredPromptsInternal]);
 
   const updatePrompt = useCallback((id, updatedData) => {
-     // Basic validation
-    if (!id || !updatedData || !updatedData.name || !updatedData.promptText) { // Author might not be editable
-      console.warn("Attempted to update prompt with invalid data:", id, updatedData);
+    setError(null);
+    if (!id || !updatedData || !updatedData.name || !updatedData.promptText) {
+      const err = new Error("Invalid update data: id, name, and promptText are required.");
+      console.warn("Attempted to update prompt with invalid data:", id, updatedData, err);
+      setError(err);
       return null;
     }
     let updatedPrompt = null;
     setPrompts(prevPrompts => {
-        const updatedPrompts = prevPrompts.map(p => {
-            if (p.id === id) {
-              updatedPrompt = {
-                ...p,
-                ...updatedData,
-                id // Ensure ID remains the same
-              };
-              return updatedPrompt;
-            }
-            return p;
-        });
-        if (updatedPrompt) {
-            saveStoredPrompts(updatedPrompts);
-            console.log("Prompt updated:", id);
-        } else {
-            console.warn("Prompt not found for update:", id);
+      const promptExists = prevPrompts.some(p => p.id === id);
+      if (!promptExists) {
+        const err = new Error(`Prompt with id ${id} not found for update.`);
+        console.warn(err.message);
+        setError(err);
+        return prevPrompts; // Return current prompts if not found
+      }
+      const updatedPrompts = prevPrompts.map(p => {
+        if (p.id === id) {
+          updatedPrompt = {
+            ...p,
+            ...updatedData,
+            id
+          };
+          return updatedPrompt;
         }
-        return updatedPrompts;
+        return p;
+      });
+      saveStoredPromptsInternal(updatedPrompts);
+      // console.log("Prompt updated:", id);
+      return updatedPrompts;
     });
-    return updatedPrompt; // Return the updated prompt or null
-  }, []);
-
+    return updatedPrompt;
+  }, [saveStoredPromptsInternal]);
 
   const deletePrompt = useCallback((id) => {
+    setError(null);
     setPrompts(prevPrompts => {
-        const promptExists = prevPrompts.some(p => p.id === id);
-        if (!promptExists) {
-            console.warn("Prompt not found for deletion:", id);
-            return prevPrompts; // Return unchanged state
-        }
-        const updatedPrompts = prevPrompts.filter(p => p.id !== id);
-        saveStoredPrompts(updatedPrompts);
-        console.log("Prompt deleted:", id);
-        return updatedPrompts;
+      const promptExists = prevPrompts.some(p => p.id === id);
+      if (!promptExists) {
+        const err = new Error(`Prompt with id ${id} not found for deletion.`);
+        console.warn(err.message);
+        setError(err);
+        return prevPrompts;
+      }
+      const updatedPrompts = prevPrompts.filter(p => p.id !== id);
+      saveStoredPromptsInternal(updatedPrompts);
+      // console.log("Prompt deleted:", id);
+      return updatedPrompts;
     });
-  }, []);
+  }, [saveStoredPromptsInternal]);
 
   const getPromptById = useCallback((id) => {
     return prompts.find(p => p.id === id);
   }, [prompts]);
 
-  // Function to get all prompts (sorted by name)
   const getPrompts = useCallback(() => {
     return [...prompts].sort((a, b) => a.name.localeCompare(b.name));
   }, [prompts]);
@@ -153,6 +157,7 @@ export function usePromptStore() {
     updatePrompt,
     deletePrompt,
     getPromptById,
+    error, // Expose error state
     // prompts, // Optionally expose raw state
   };
 }

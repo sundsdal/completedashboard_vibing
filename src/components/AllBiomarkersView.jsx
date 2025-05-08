@@ -3,39 +3,11 @@ import { useOutletContext, useNavigate } from 'react-router-dom'; // Import useO
 // Removed Link import
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { CheckCircleIcon, XCircleIcon, ChevronRightIcon as ChevronRightSolidIcon } from '@heroicons/react/24/solid';
+import { formatDate, isOutOfRange } from '../lib/utils'; // Import helper functions
 
 // Mock data removed, data will come from context
 
-
-// Helper functions (copied from SummaryDashboard for now, consider moving to utils)
-const isOutOfRange = (valueStr, rangeStr) => {
-  if (!valueStr || !rangeStr) return false;
-  if (rangeStr.startsWith('<')) {
-    const limit = parseFloat(rangeStr.substring(1));
-    const value = parseFloat(valueStr);
-    return !isNaN(value) && !isNaN(limit) && value >= limit;
-  }
-  if (rangeStr.startsWith('>')) {
-     const limit = parseFloat(rangeStr.substring(1));
-     const value = parseFloat(valueStr);
-     return !isNaN(value) && !isNaN(limit) && value <= limit;
-  }
-  const value = parseFloat(valueStr);
-  const rangeMatch = rangeStr.match(/([\d.]+)\s*-\s*([\d.]+)/);
-  if (!rangeMatch || isNaN(value)) return false;
-  const lower = parseFloat(rangeMatch[1]);
-  const upper = parseFloat(rangeMatch[2]);
-  return value < lower || value > upper;
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return 'Date unknown';
-  try {
-    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  } catch (e) {
-    return dateString;
-  }
-};
+// Helper functions are now imported from utils.js
 
 const AllBiomarkersView = () => {
   // Get data from Outlet context

@@ -1,20 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { useDropzone } from 'react-dropzone';
-
-// Helper function (consider moving to utils.js if not already there)
-const readFileAsBase64 = (file) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64String = reader.result;
-      const base64Data = base64String.substring(base64String.indexOf(',') + 1);
-      resolve({ name: file.name, mimeType: file.type, data: base64Data }); // Include filename
-    };
-    reader.onerror = (error) => reject(error);
-    reader.readAsDataURL(file);
-  });
-};
+import { readFileAsBase64 } from '../lib/utils.js'; // Import the centralized function
 
 // --- Prompts --- (Keep relevant prompts here)
 const SYSTEM_PROMPT = `You are a helpful and empathetic nurse preparing a patient for a doctor's consultation. Your goal is to gather relevant information by asking clarifying questions based on the patient's initial reason for the visit, any provided documents/images (sent as inline data), and their subsequent answers. Review the content of any provided documents or images and incorporate relevant information when formulating your next question.
@@ -75,6 +62,8 @@ const buildHistoryWithBase64Files = (text, fileDataArray) => {
 export const useConsultationFlow = (genAI, isAiReady, onFilesProcessed, onSummaryReady) => { // Added onFilesProcessed callback
   const [chat, setChat] = useState(null);
   const [conversation, setConversation] = useState([]);
+  const [flowAnalysisResult, setFlowAnalysisResult] = useState(null); // For storing analysis result from onFilesProcessed
+  const [flowAnalysisError, setFlowAnalysisError] = useState(null);   // For storing analysis error
   const [currentInput, setCurrentInput] = useState(''); // Keep track of the initial reason for visit
   const [isLoading, setIsLoading] = useState(false); // Loading specific to this flow
   const [loadingMessage, setLoadingMessage] = useState('');
@@ -137,7 +126,9 @@ export const useConsultationFlow = (genAI, isAiReady, onFilesProcessed, onSummar
         setError("Please ensure you have entered text and the AI is ready."); return;
     }
 
-    setIsLoading(true); setLoadingMessage('Processing files...'); setError(null);
+    setIsLoading(true); setLoadingMessage('Processing files and initial analysis...'); setError(null);
+    setFlowAnalysisResult(null); // Reset previous results/errors
+    setFlowAnalysisError(null);
 
     let fileDataForApi = [];
     try {
@@ -153,24 +144,30 @@ export const useConsultationFlow = (genAI, isAiReady, onFilesProcessed, onSummar
         fileDataForApi = results.filter(result => result && !result.error);
       }
 
-      // Trigger background analysis (assuming this function is passed in or handled elsewhere)
-      // await analyzeFilesInBackground(fileDataForApi); // This logic moves to useDashboardData
-
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" }); // Define model earlier
-
-      // --- Files processed successfully ---
-      // Call the callback to signal App.jsx to start parallel tasks
+      // onFilesProcessed (App.jsx#handleFilesProcessed) now returns a promise for the analysis.
+      // App.jsx#handleFilesProcessed also calls setFilesProcessedData to trigger demographics.
       if (onFilesProcessed) {
-        onFilesProcessed(fileDataForApi, currentInput); // Pass file data and initial input
+        // console.log("useConsultationFlow.js: Calling onFilesProcessed and awaiting analysis...");
+        try {
+          const analysisResult = await onFilesProcessed(fileDataForApi, currentInput);
+          setFlowAnalysisResult(analysisResult);
+          // console.log("useConsultationFlow.js: Analysis successful in handleStartConsultation:", analysisResult);
+        } catch (analysisError) {
+          console.error("useConsultationFlow.js: Analysis failed during onFilesProcessed await:", analysisError);
+          setFlowAnalysisError(analysisError.message || "Background analysis failed.");
+          // Error will be passed back to App.jsx via onSummaryReady
+        }
       }
-      // Don't extract demographics or change step here anymore. App.jsx will trigger it.
-      // Keep loading state until App.jsx triggers the next step via triggerDemographicsExtraction
-      setLoadingMessage('Processing documents...'); // Update loading message
+      // Demographics extraction is triggered by App.jsx's useEffect watching filesProcessedData,
+      // which is set by App.jsx#handleFilesProcessed (our onFilesProcessed callback).
+      // This means demographics can start processing once onFilesProcessed is called,
+      // while this hook awaits the analysis portion.
 
+      // setLoadingMessage('Processing documents...'); // Message updated by setIsLoading and initial message
     } catch (e) {
-      // Catch errors from file reading
-      console.error("Error during file processing:", e);
-      setError(`An error occurred: ${e.message}.`);
+      // Catch errors from file reading itself
+      console.error("Error during file processing in handleStartConsultation:", e);
+      setError(`An error occurred during file preparation: ${e.message}.`);
       setStep('error'); setConversation([]);
     } finally {
       setIsLoading(false); setLoadingMessage('');
@@ -209,10 +206,10 @@ export const useConsultationFlow = (genAI, isAiReady, onFilesProcessed, onSummar
                  setError("Could not extract details from documents, please enter manually.");
             }
         } else {
-             console.log("No files provided, skipping demographics extraction.");
+             // console.log("No files provided, skipping demographics extraction.");
         }
         setExtractedDemographics(demographicsJson);
-        console.log("Demographics extracted:", demographicsJson);
+        // console.log("Demographics extracted:", demographicsJson);
         setStep('confirmingDemographics'); // Move to confirmation step
      } catch (e) {
          console.error("Error triggering demographics extraction:", e);
@@ -233,7 +230,7 @@ export const useConsultationFlow = (genAI, isAiReady, onFilesProcessed, onSummar
         return;
     }
     setConfirmedDemographics(confirmedData); // Store confirmed data
-    console.log("Demographics confirmed:", confirmedData);
+    // console.log("Demographics confirmed:", confirmedData);
     setIsLoading(true); setLoadingMessage('Starting conversation...'); setError(null);
 
     try {
@@ -312,7 +309,7 @@ export const useConsultationFlow = (genAI, isAiReady, onFilesProcessed, onSummar
 
   const initiateSummaryGeneration = () => {
     // Need to wait for background analysis if it's running (logic handled externally now)
-    console.log("Summary requested. Generating summary...");
+    // console.log("Summary requested. Generating summary...");
     setStep('generatingSummary');
     generateSummary(); // Call summary generation directly
   };
@@ -343,7 +340,8 @@ export const useConsultationFlow = (genAI, isAiReady, onFilesProcessed, onSummar
                 pointsList: summaryJson.mainPoints,
                 files: acceptedFiles, // Pass accepted files
                 confirmedDemographics: confirmedDemographics, // Pass confirmed demographics
-                // analysisResult would need to be generated separately if file analysis is added
+                analysisResult: flowAnalysisResult, // Pass stored analysis result
+                analysisError: flowAnalysisError,     // Pass stored analysis error
             });
         } else {
             throw new Error("Invalid summary format received from AI.");

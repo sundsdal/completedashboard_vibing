@@ -69,42 +69,62 @@ const exampleRecipes = [
   }
 ];
 
-// Helper to get initial recipes from localStorage or use examples
-const getInitialRecipes = () => {
-  try {
-    const storedRecipes = localStorage.getItem(RECIPES_STORAGE_KEY);
-    // If recipes exist in storage and parse correctly, return them
-    if (storedRecipes) {
-      const parsedRecipes = JSON.parse(storedRecipes);
-      // Basic check if it's an array; could add more validation
-      if (Array.isArray(parsedRecipes)) {
-        return parsedRecipes;
-      }
-    }
-    // If no stored recipes or parsing failed, return example recipes
-    console.log("No valid recipes found in localStorage, using example recipes.");
-    return exampleRecipes;
-  } catch (error) {
-    console.error("Error reading recipes from localStorage:", error);
-    // Fallback to example recipes on error
-    return exampleRecipes;
-  }
-};
-
 export const useRecipeData = () => {
-  const [recipes, setRecipes] = useState(getInitialRecipes);
   const [loading, setLoading] = useState(false); // Basic loading state
   const [error, setError] = useState(null);     // Basic error state
+
+  const getRecipesFromStorageInternal = useCallback(() => {
+    try {
+      setError(null); // Clear previous errors
+      const storedRecipes = localStorage.getItem(RECIPES_STORAGE_KEY);
+      if (storedRecipes) {
+        const parsedRecipes = JSON.parse(storedRecipes);
+        if (Array.isArray(parsedRecipes)) {
+          return parsedRecipes;
+        }
+        // If parsing results in non-array, it's an invalid state
+        console.warn("Stored recipes are not an array, initializing with empty array.");
+        setError(new Error("Stored recipes data is corrupted. Initializing with empty array."));
+        localStorage.setItem(RECIPES_STORAGE_KEY, JSON.stringify([])); // Initialize with empty
+        return []; // Fallback
+      }
+      // No stored recipes, initialize with empty array
+      // console.log("No recipes found in localStorage, initializing with empty array.");
+      localStorage.setItem(RECIPES_STORAGE_KEY, JSON.stringify([]));
+      return [];
+    } catch (err) {
+      console.error("Error reading recipes from localStorage:", err);
+      setError(err); // Set error state for the hook
+      return []; // Fallback to empty array on error
+    }
+  }, []); // setError is stable, no direct deps needed for it here
+
+  const [recipes, setRecipes] = useState(getRecipesFromStorageInternal);
+
 
   // Save recipes to localStorage whenever they change
   useEffect(() => {
     try {
+      setError(null);
       localStorage.setItem(RECIPES_STORAGE_KEY, JSON.stringify(recipes));
-    } catch (error) {
-      console.error("Error saving recipes to localStorage:", error);
-      setError("Failed to save recipes.");
+    } catch (err) {
+      console.error("Error saving recipes to localStorage:", err);
+      setError(err); // Use the hook's error state
     }
   }, [recipes]);
+
+  // Effect to update state if localStorage changes elsewhere (e.g., another tab)
+  useEffect(() => {
+    const handleStorageChange = (event) => {
+      if (event.key === RECIPES_STORAGE_KEY) {
+        // console.log("Recipe data changed in another tab. Reloading.");
+        setRecipes(getRecipesFromStorageInternal());
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [getRecipesFromStorageInternal]);
+
 
   // --- CRUD Operations ---
 

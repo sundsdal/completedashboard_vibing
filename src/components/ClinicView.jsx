@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from 'react'; // Add useCallback
-import { useOutletContext, Outlet } from 'react-router-dom'; // Import useOutletContext AND Outlet
+import React from 'react'; // Removed useState, useCallback as they are no longer used here
+import { useOutletContext, Outlet } from 'react-router-dom';
 import {
   MoonIcon, // For Sleep Quality
   AdjustmentsHorizontalIcon, // For Assigned Tasks
@@ -11,141 +11,22 @@ import {
   SparklesIcon,   // For AI Guided Questionnaires
   PlusCircleIcon, // For Create Button
 } from '@heroicons/react/24/outline';
-import OnboardingFormsSection from './OnboardingFormsSection';
-import QuestionnaireEditorModal from './QuestionnaireEditorModal';
-import PatientProfileEditorModal from './PatientProfileEditorModal'; // Import the new profile editor modal
+// import OnboardingFormsSection from './OnboardingFormsSection';
+// import QuestionnaireEditorModal from './QuestionnaireEditorModal'; // No longer rendered here
+// import PatientProfileEditorModal from './PatientProfileEditorModal'; // No longer rendered here
 
-const ClinicView = () => {
-  const { genAI } = useOutletContext(); // Get genAI from context
-  // --- State for Onboarding Forms ---
-  const [questionnaires, setQuestionnaires] = useState([
-    { id: 'q1', title: 'Consultation (standard)', type: 'ai', creator: 'Livv', createdAt: new Date(), updatedAt: new Date() },
-    { id: 'q2', title: 'First consultation (try to understand upsell)', type: 'ai', creator: 'Audun Finstad', createdAt: new Date(), updatedAt: new Date() },
-    { id: 'q3', title: 'Lifestyle consultation', type: 'ai', creator: 'Charlotte Salter', createdAt: new Date(), updatedAt: new Date() },
-    { id: 'q4', title: 'Health check', type: 'strict', creator: 'Malin Finstad', createdAt: new Date(), updatedAt: new Date() },
-    { id: 'q5', title: 'Occupational Health', type: 'strict', creator: 'Charlotte Alter', createdAt: new Date(), updatedAt: new Date() },
-    { id: 'q6', title: 'RAND 36', type: 'strict', creator: 'Ruth Thorkildsen', createdAt: new Date(), updatedAt: new Date() },
-  ]);
+const ClinicView = ({
+  questionnaires, // Prop
+  // patientProfiles, // Prop - Only if ClinicView directly displays patient profile list
+  // Modal related props are removed as modals are no longer rendered here
+}) => {
+  // const { genAI } = useOutletContext(); // genAI not directly used by ClinicView anymore if modals are gone
 
-  const [patientProfiles, setPatientProfiles] = useState([
-    { id: 'p1', name: 'Average Patient', description: 'A typical patient with no major pre-existing conditions.' },
-    { id: 'p2', name: 'Sleep Issues Profile', description: 'A patient reporting significant difficulties with falling asleep and staying asleep.' },
-  ]);
-  // --- Modal State ---
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingQuestionnaire, setEditingQuestionnaire] = useState(null); // null for create, object for edit
-  const [newQuestionnaireType, setNewQuestionnaireType] = useState('strict'); // 'strict' or 'ai' for creation
-  // --- Profile Editor Modal State ---
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [editingProfile, setEditingProfile] = useState(null); // Profile object being edited/added
-  // -------------------
+  // Local state and handlers for questionnaires, patient profiles, and modals are removed.
+  // They are now passed as props from App.jsx.
 
-  // --- Profile Management Handlers ---
-  const handleAddProfile = useCallback(() => {
-    // Open the profile editor modal in 'add' mode (no existing profile)
-    setEditingProfile(null); // Indicate we are creating a new profile
-    setIsProfileModalOpen(true);
-    console.log("Opening profile editor modal to add a new profile.");
-  }, []); // No dependencies needed
-
-  const handleEditProfile = useCallback((profileId) => {
-    const profileToEdit = patientProfiles.find(p => p.id === profileId);
-    if (profileToEdit) {
-      setEditingProfile(profileToEdit);
-      setIsProfileModalOpen(true);
-    } else {
-      console.error("Could not find profile to edit with ID:", profileId);
-    }
-  }, [patientProfiles]); // Dependency: patientProfiles
-
-  const handleDeleteProfile = (profileId) => {
-    const profileToDelete = patientProfiles.find(p => p.id === profileId);
-    if (!profileToDelete) return;
-
-    // TODO: Add better confirmation dialog
-    if (window.confirm(`Are you sure you want to delete the profile "${profileToDelete.name}"?`)) {
-      setPatientProfiles(prev => prev.filter(p => p.id !== profileId));
-      console.log("Deleted profile:", profileId);
-      // Note: Need to handle if the deleted profile was the currently selected one in the simulator.
-      // This might require passing the setSelectedProfile function down or resetting selection.
-      // For now, the selector component handles selecting the first available profile if the current one disappears.
-    }
-  };
-  const handleSaveProfile = useCallback((savedProfile) => {
-    setPatientProfiles(prev => {
-      const exists = prev.some(p => p.id === savedProfile.id);
-      if (exists) {
-        // Update existing
-        return prev.map(p => p.id === savedProfile.id ? savedProfile : p);
-      } else {
-        // Add new (if add functionality is implemented later via this modal)
-        return [...prev, savedProfile];
-      }
-    });
-    setIsProfileModalOpen(false); // Close modal handled by modal itself now
-    setEditingProfile(null);
-    console.log("Saved profile:", savedProfile);
-  }, []); // No dependencies needed if only using setPatientProfiles
-
-  const handleCloseProfileModal = useCallback(() => {
-     setIsProfileModalOpen(false);
-     setEditingProfile(null);
-  }, []);
-  // --- Questionnaire Modal Handlers ---
-  const handleOpenCreateModal = (type) => {
-    setNewQuestionnaireType(type);
-    setEditingQuestionnaire(null);
-    setIsModalOpen(true);
-  };
-
-  const handleOpenEditModal = (questionnaireId) => {
-    const questionnaireToEdit = questionnaires.find(q => q.id === questionnaireId);
-    if (questionnaireToEdit) {
-      setEditingQuestionnaire(questionnaireToEdit);
-      setIsModalOpen(true);
-    } else {
-      console.error("Could not find questionnaire to edit with ID:", questionnaireId);
-    }
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setEditingQuestionnaire(null);
-  };
-
-  const handleSaveQuestionnaire = (savedQuestionnaire) => {
-    if (editingQuestionnaire) {
-      // Editing existing
-      setQuestionnaires(prev =>
-        prev.map(q => (q.id === savedQuestionnaire.id ? savedQuestionnaire : q))
-      );
-    } else {
-      // Creating new - replace temporary ID with a more robust one if needed
-      // For now, we'll use the temporary one generated in the modal
-      // In a real app, generate UUID here or get from backend
-      setQuestionnaires(prev => [...prev, savedQuestionnaire]);
-    }
-    // Note: handleCloseModal is called inside the modal's save handler now
-    // handleCloseModal(); // No longer needed here if modal closes itself on save
-  };
-
-  // --- List Action Handlers (Placeholders for now) ---
-   const handleDeleteQuestionnaire = (questionnaireId) => {
-     // TODO: Add confirmation dialog
-     console.log("Attempting to delete questionnaire:", questionnaireId);
-     setQuestionnaires(prev => prev.filter(q => q.id !== questionnaireId));
-   };
-
-   const handleSimulateQuestionnaire = (questionnaireId) => {
-     // TODO: Implement simulation logic trigger (maybe open a different modal or view)
-     const questionnaireToSimulate = questionnaires.find(q => q.id === questionnaireId);
-     console.log("Simulate questionnaire:", questionnaireToSimulate);
-     alert(`Simulate action triggered for "${questionnaireToSimulate?.title}". Check console.`);
-   };
-  // ----------------------
-
-  // Extract unique clinician names
-  const clinicians = [...new Set(questionnaires.map(q => q.creator))];
+  // Extract unique clinician names from the questionnaires prop
+  const clinicians = questionnaires ? [...new Set(questionnaires.map(q => q.creator))] : [];
 
   return (
     <div className="p-6 bg-gray-50 min-h-screen">
@@ -254,22 +135,8 @@ const ClinicView = () => {
         </div>
       </div>
 
-       {/* Onboarding Forms Section */}
-       <div className="mt-8 bg-white p-4 rounded-lg shadow">
-         <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold text-gray-800">Onboarding Forms</h2>
-            {/* Create buttons are now inside OnboardingFormsSection */}
-         </div>
-         <OnboardingFormsSection
-           questionnaires={questionnaires}
-           patientProfiles={patientProfiles}
-           onCreateStrict={() => handleOpenCreateModal('strict')}
-           onCreateAI={() => handleOpenCreateModal('ai')}
-           onEdit={handleOpenEditModal}
-           onDelete={handleDeleteQuestionnaire}
-           onSimulate={handleSimulateQuestionnaire}
-         />
-       </div>
+       {/* Onboarding Forms Section - REMOVED */}
+       {/* </div> */}
 
       {/* Outlet for nested routes (like Diet) */}
       {/* This will render the content of /clinic/diet, /clinic/settings etc. */}
@@ -277,27 +144,7 @@ const ClinicView = () => {
         <Outlet />
       </div>
 
-      {/* Modals remain at this level */}
-      <QuestionnaireEditorModal
-        isOpen={isModalOpen}
-        onClose={handleCloseModal}
-        onSave={handleSaveQuestionnaire}
-        questionnaireToEdit={editingQuestionnaire}
-        questionnaireType={newQuestionnaireType}
-        onDelete={handleDeleteQuestionnaire}
-        patientProfiles={patientProfiles}
-        genAI={genAI}
-        onAddProfile={handleAddProfile}
-        onEditProfile={handleEditProfile}
-        onDeleteProfile={handleDeleteProfile}
-      />
-      <PatientProfileEditorModal
-        isOpen={isProfileModalOpen}
-        onClose={handleCloseProfileModal}
-        onSave={handleSaveProfile}
-        profileToEdit={editingProfile}
-      />
-
+      {/* Modals are no longer rendered in ClinicView */}
     </div>
   );
 };

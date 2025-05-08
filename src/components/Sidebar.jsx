@@ -14,7 +14,8 @@ import {
   UserCircleIcon, // For Profile
   BookOpenIcon, // For Diet
   ClipboardDocumentListIcon, // For Diet Plans (Corrected name)
-  MicrophoneIcon // For Transcriptions
+  MicrophoneIcon, // For Transcriptions
+  PencilSquareIcon // For Onboarding Forms
 } from '@heroicons/react/24/outline';
 
 const Sidebar = () => {
@@ -113,15 +114,15 @@ const Sidebar = () => {
           <BuildingOffice2Icon className="h-6 w-6 flex-shrink-0" />
           {(isExpanded || isPinned) && <span className={`text-sm whitespace-nowrap transition-opacity duration-200 ${textVisibility}`}>Clinic</span>}
         </NavLink>
-        {/* Diet Link - Moved under Clinic */}
-        <NavLink to="/clinic/diet" className={({ isActive }) => `${navLinkPadding} rounded-md ${isExpanded || isPinned ? `flex ${itemAlignment} items-center space-x-3` : 'flex justify-end items-center'} ${ isActive ? 'bg-purple-100 text-purple-600 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800' } transition-colors duration-150`} title="Diet"> {/* Use flex end when collapsed */}
+        {/* Onboarding Forms Link */}
+        <NavLink to="/onboarding-forms" className={({ isActive }) => `${navLinkPadding} rounded-md ${isExpanded || isPinned ? `flex ${itemAlignment} items-center space-x-3` : 'flex justify-end items-center'} ${ isActive ? 'bg-purple-100 text-purple-600 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800' } transition-colors duration-150`} title="Onboarding Forms">
+          <PencilSquareIcon className="h-6 w-6 flex-shrink-0" />
+          {(isExpanded || isPinned) && <span className={`text-sm whitespace-nowrap transition-opacity duration-200 ${textVisibility}`}>Onboarding Forms</span>}
+        </NavLink>
+        {/* Diet Link */}
+        <NavLink to="/diet" className={({ isActive }) => `${navLinkPadding} rounded-md ${isExpanded || isPinned ? `flex ${itemAlignment} items-center space-x-3` : 'flex justify-end items-center'} ${ isActive ? 'bg-purple-100 text-purple-600 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800' } transition-colors duration-150`} title="Diet"> {/* Use flex end when collapsed */}
           <BookOpenIcon className="h-6 w-6 flex-shrink-0" />
           {(isExpanded || isPinned) && <span className={`text-sm whitespace-nowrap transition-opacity duration-200 ${textVisibility}`}>Diet</span>}
-        </NavLink>
-        {/* Diet Plans Link */}
-        <NavLink to="/diet-plans" className={({ isActive }) => `${navLinkPadding} rounded-md ${isExpanded || isPinned ? `flex ${itemAlignment} items-center space-x-3` : 'flex justify-end items-center'} ${ isActive ? 'bg-purple-100 text-purple-600 font-medium' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-800' } transition-colors duration-150`} title="Diet Plans">
-          <ClipboardDocumentListIcon className="h-6 w-6 flex-shrink-0" />
-          {(isExpanded || isPinned) && <span className={`text-sm whitespace-nowrap transition-opacity duration-200 ${textVisibility}`}>Diet Plans</span>}
         </NavLink>
 
         {/* Kept Patients and Chat for now, remove if not needed */}
