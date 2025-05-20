@@ -108,17 +108,17 @@ const MainLayout = ({
      />
      {/* Removed direct rendering of DynamicDisplayView */}
 
-     {/* Effect to navigate when analysisResult (acting as displayPlan) is ready */}
-     {/* {React.useEffect(() => {
+     {/* Effect to navigate when displayPlan is ready */}
+     {React.useEffect(() => {
        // Navigate only if we have a result and are not already on the query page
-       // Assuming analysisResult is an array or object that indicates a plan
-       const hasDisplayableResult = analysisResult && (Array.isArray(analysisResult) ? analysisResult.length > 0 : typeof analysisResult === 'object' && Object.keys(analysisResult).length > 0);
+       // Assuming displayPlan is an array or object that indicates a plan
+       const hasDisplayableResult = displayPlan && (Array.isArray(displayPlan) ? displayPlan.length > 0 : typeof displayPlan === 'object' && Object.keys(displayPlan).length > 0);
 
        if (hasDisplayableResult && location.pathname !== '/query') {
-         // console.log("MainLayout: Navigating to /query with new analysisResult (acting as displayPlan).");
-         // navigate('/query'); // Intentionally commented out for debugging navigation issue
+         // console.log("MainLayout: Navigating to /query with new displayPlan.");
+         navigate('/query');
        }
-     }, [analysisResult, navigate, location.pathname])} */}
+     }, [displayPlan, navigate, location.pathname])}
    </div>
   );
 };
